@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bard or Boss</title>
+<meta name="claude:search" content="A pass-and-play party quiz where players read a dramatic quote and guess whether it comes from Shakespeare or the video game Elden Ring. Players take turns, score points and build streaks, with a hard mode that blacks out giveaway names. Dark gold-on-ink look like an old stage bill. Also called a quote guessing game or trivia game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0b08;--panel:#1a140d;--ink:#efe4cc;--dim:#a8977a;--gold:#d9a93f;--bard:#c4475a;--boss:#d9a93f;--line:#3a2e1e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#3a2a12 0,var(--bg) 60%) fixed var(--bg);color:var(--ink);font:17px/1.55 "EB Garamond",Georgia,serif;overflow-x:clip;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
+h1{font:800 clamp(34px,7vw,52px)/1.05 Cinzel,serif;margin:8px 0 4px;text-align:center;color:var(--gold)}
+h1 i{font-style:normal;color:var(--ink);font-weight:600;font-size:.6em;vertical-align:middle;padding:0 .3em}
+.sub{text-align:center;color:var(--dim);margin:0 0 24px;font-style:italic}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,36px)}
+label{display:block;color:var(--dim);margin:14px 0 6px}
+input[type=text],select{width:100%;font:inherit;font-size:16px;padding:10px 12px;background:#0e0b08;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.chk{display:flex;gap:10px;align-items:center;margin-top:16px;color:var(--ink);cursor:pointer}
+.chk input{width:22px;height:22px;accent-color:var(--gold)}
+button{font:600 18px/1 Cinzel,serif;min-height:48px;padding:12px 22px;border-radius:10px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+button:hover{background:#2a1f10}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--gold);color:#1a1208;width:100%;margin-top:22px}
+.turn{display:flex;justify-content:space-between;gap:12px;color:var(--dim);font-size:15px;flex-wrap:wrap}
+.turn b{color:var(--ink);font-weight:600}
+blockquote{margin:28px 0;font-size:clamp(22px,4.4vw,32px);line-height:1.3;font-style:italic;text-align:center;min-height:5.2em;display:flex;align-items:center;justify-content:center}
+.x{background:var(--ink);color:var(--ink);border-radius:3px;font-style:normal;padding:0 .1em}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.picks button{min-height:96px;font-size:clamp(18px,3.6vw,24px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.picks small{font:italic 15px "EB Garamond",serif;color:var(--dim)}
+#pB{border-color:var(--bard);color:var(--bard)}
+.verdict{margin-top:22px;padding:18px;border-radius:10px;text-align:center;border:1px solid var(--line)}
+.verdict h2{font:800 26px/1.1 Cinzel,serif;margin:0 0 6px}
+.ok h2{color:#8fd18a}.no h2{color:#e2707e}
+.src{color:var(--dim)}
+.src b{color:var(--ink)}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:22px}
+.p{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.p.on{border-color:var(--gold)}
+.p span{display:block;color:var(--dim);font-size:14px}
+.p strong{font:800 26px Cinzel,serif}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:14px;overflow:hidden}
+.bar div{height:100%;background:var(--gold);transition:width .3s}
+.rank{list-style:none;padding:0;margin:18px 0}
+.rank li{display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--line);font-size:20px}
+.rank li:first-child{color:var(--gold);font:800 24px Cinzel,serif}
+.foot{text-align:center;color:var(--dim);font-size:14px;margin-top:22px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Bard <i>or</i> Boss</h1>
+<p class="sub">Shakespeare, or a demigod about to flatten you? Thou hast one guess.</p>
+
+<section class="card" id="setup">
+  <label for="names">Players, separated by commas (leave blank to play solo)</label>
+  <input type="text" id="names" placeholder="Ana, Ben, Cass">
+  <label for="rounds">Quotes per player</label>
+  <select id="rounds"><option>5</option><option selected>8</option><option>12</option></select>
+  <label class="chk"><input type="checkbox" id="hard"> Hard mode: black out giveaway names (Tarnished, Macduff…)</label>
+  <button class="go" id="start">Begin</button>
+</section>
+
+<section class="card" id="play" hidden>
+  <div class="turn"><span>Turn: <b id="who"></b></span><span id="count"></span></div>
+  <div class="bar"><div id="prog"></div></div>
+  <blockquote id="q"></blockquote>
+  <div class="picks" id="picks">
+    <button id="pB">The Bard<small>Shakespeare</small></button>
+    <button id="pE">The Boss<small>Elden Ring</small></button>
+  </div>
+  <div id="res" hidden>
+    <div class="verdict" id="verdict"></div>
+    <button class="go" id="next">Next quote</button>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+
+<section class="card" id="end" hidden>
+  <h2 style="font:800 30px Cinzel,serif;text-align:center;margin:0;color:var(--gold)">The curtain falls</h2>
+  <ol class="rank" id="rank"></ol>
+  <button class="go" id="again">Play again</button>
+</section>
+<p class="foot">Quotes from Shakespeare's plays and Elden Ring (FromSoftware), used for a fan trivia game.</p>
+</main>
+
+<script>
+{
+// [quote, E=Elden Ring / S=Shakespeare, speaker, source, giveaway words]
+const Q=[
+["Foul Tarnished, in search of the Elden Ring. Emboldened by the flame of ambition.","E","Margit, the Fell Omen","Stormveil Castle",["Tarnished","Elden Ring"]],
+["Someone must extinguish thy flame. Let it be Margit the Fell!","E","Margit, the Fell Omen","Stormveil Castle",["Margit the Fell"]],
+["I command thee, kneel! I am the lord of all that is golden!","E","Godrick the Grafted","Stormveil Castle",[]],
+["Arise now, ye Tarnished. Ye dead, who yet live. The call of long-lost grace speaks to us all.","E","Narrator","Opening cinematic",["Tarnished"]],
+["Let your flesh be consumed. By the scarlet rot.","E","Malenia, Blade of Miquella","Haligtree",[]],
+["Heed my words. I am Malenia, Blade of Miquella. And I have never known defeat.","E","Malenia, Blade of Miquella","Haligtree",["Malenia, Blade of Miquella"]],
+["Your strength, extraordinary. The mark of a true Empyrean.","E","Malenia, Blade of Miquella","Haligtree",["Empyrean"]],
+["Join the Serpent King, as family...","E","Rykard, Lord of Blasphemy","Volcano Manor",[]],
+["Welcome, honored guest. To the birthplace of our dynasty!","E","Mohg, Lord of Blood","Mohgwyn Palace",[]],
+["O Death, become my blade once more.","E","Maliketh, the Black Blade","Crumbling Farum Azula",[]],
+["I am Hoarah Loux, warrior!","E","Godfrey, First Elden Lord","Leyndell",["Hoarah Loux"]],
+["Cross the fog, to the Lands Between, to stand before the Elden Ring. And become the Elden Lord.","E","Narrator","Opening cinematic",["Lands Between","Elden Ring","Elden Lord"]],
+["Fair is foul, and foul is fair: hover through the fog and filthy air.","S","The Witches","Macbeth",[]],
+["So foul and fair a day I have not seen.","S","Macbeth","Macbeth",[]],
+["Uneasy lies the head that wears a crown.","S","King Henry IV","Henry IV, Part 2",[]],
+["By the pricking of my thumbs, something wicked this way comes.","S","Second Witch","Macbeth",[]],
+["Lay on, Macduff, and damned be him that first cries, 'Hold, enough!'","S","Macbeth","Macbeth",["Macduff"]],
+["Blood will have blood.","S","Macbeth","Macbeth",[]],
+["I am in blood stepped in so far that, should I wade no more, returning were as tedious as go o'er.","S","Macbeth","Macbeth",[]],
+["Hell is empty and all the devils are here.","S","Ariel","The Tempest",[]],
+["Cry 'Havoc!', and let slip the dogs of war.","S","Mark Antony","Julius Caesar",[]],
+["Thou art the ruins of the noblest man that ever lived in the tide of times.","S","Mark Antony","Julius Caesar",[]],
+["Thou art a boil, a plague-sore, an embossed carbuncle in my corrupted blood.","S","King Lear","King Lear",[]],
+["I am a man more sinned against than sinning.","S","King Lear","King Lear",[]],
+["Blow, winds, and crack your cheeks! Rage! Blow!","S","King Lear","King Lear",[]],
+["Some rise by sin, and some by virtue fall.","S","Escalus","Measure for Measure",[]],
+["Foul deeds will rise, though all the earth o'erwhelm them, to men's eyes.","S","Hamlet","Hamlet",[]],
+["The potent poison quite o'er-crows my spirit.","S","Hamlet","Hamlet",[]],
+["Come, you spirits that tend on mortal thoughts, unsex me here.","S","Lady Macbeth","Macbeth",[]],
+["We are such stuff as dreams are made on, and our little life is rounded with a sleep.","S","Prospero","The Tempest",[]],
+["Now is the winter of our discontent made glorious summer by this sun of York.","S","Richard III","Richard III",["York"]],
+["The devil can cite Scripture for his purpose.","S","Antonio","The Merchant of Venice",[]]
+];
+const $=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let S=null;
+
+function show(){
+  $('setup').hidden=!!S; $('play').hidden=!S||S.done; $('end').hidden=!S||!S.done;
+  if(!S) return;
+  if(S.done){
+    $('rank').innerHTML=S.players.map((n,i)=>[n,S.score[i]]).sort((a,b)=>b[1]-a[1])
+      .map(([n,s])=>`<li><span>${esc(n)}</span><span>${s} / ${S.per}</span></li>`).join('');
+    return;
+  }
+  const [text,,who,where,give]=Q[S.deck[S.i]], p=S.i%S.players.length;
+  let h=esc(text);
+  if(S.hard) for(const g of give) h=h.split(esc(g)).join(`<span class="x" aria-label="hidden">${esc(g)}</span>`);
+  $('q').innerHTML=`“${h}”`;
+  $('who').textContent=S.players[p];
+  $('count').textContent=`Quote ${S.i+1} of ${S.deck.length}`;
+  $('prog').style.width=`${S.i/S.deck.length*100}%`;
+  $('picks').hidden=S.pick!=null; $('res').hidden=S.pick==null;
+  if(S.pick!=null){
+    const side=Q[S.deck[S.i]][1], ok=S.pick===side;
+    $('verdict').className='verdict '+(ok?'ok':'no');
+    $('verdict').innerHTML=`<h2>${ok?(side==='E'?'Well struck, Tarnished':'Bravo!'):(side==='E'?'You died':'Alas, poor guesser')}</h2>
+      <div class="src">${side==='E'?'Elden Ring':'Shakespeare'}: <b>${esc(who)}</b>, ${esc(where)}</div>`;
+    $('q').innerHTML=`“${esc(text)}”`;
+    $('next').textContent=S.i+1<S.deck.length?'Next quote':'See results';
+  }
+  $('board').innerHTML=S.players.length>1?S.players.map((n,i)=>`<div class="p ${i===p?'on':''}"><span>${esc(n)}</span><strong>${S.score[i]}</strong></div>`).join(''):
+    `<div class="p on"><span>Score</span><strong>${S.score[0]}</strong></div>`;
+}
+
+$('start').onclick=()=>{
+  const players=$('names').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(!players.length) players.push('You');
+  const per=+$('rounds').value, need=per*players.length;
+  let deck=[]; while(deck.length<need) deck.push(...shuffle(Q.map((_,i)=>i)));
+  S={players,per,hard:$('hard').checked,deck:deck.slice(0,need),i:0,score:players.map(()=>0),pick:null,done:false};
+  show();
+};
+const guess=side=>{ if(!S||S.pick!=null) return; S.pick=side; if(Q[S.deck[S.i]][1]===side) S.score[S.i%S.players.length]++; show(); };
+$('pB').onclick=()=>guess('S'); $('pE').onclick=()=>guess('E');
+$('next').onclick=()=>{ S.i++; S.pick=null; if(S.i>=S.deck.length) S.done=true; show(); };
+$('again').onclick=()=>{ S=null; show(); };
+addEventListener('keydown',e=>{ if(!S||S.done||e.target.tagName==='INPUT') return;
+  if(S.pick==null&&(e.key==='1'||e.key==='b')) guess('S');
+  else if(S.pick==null&&(e.key==='2'||e.key==='e')) guess('E');
+  else if(S.pick!=null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('next').click()} });
+
+const h=window.claude?.hot;
+h?.snapshot(()=>({S}));
+const boot=d=>{ S=d?.S??null; show(); };
+h?.ready?h.ready(boot):boot(h?.data??{});
+}
+</script>
+</body>
+</html>
